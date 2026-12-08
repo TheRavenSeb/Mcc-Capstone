@@ -2,7 +2,7 @@
 
 This document describes the parts of the MCC Capstone site that are present in the repository and how requests move through them. For a function-by-function inventory, see the [JavaScript function reference](function-reference.md).
 
-For ReadMe.com's API reference, import the [OpenAPI specification](openapi.yaml). It covers the JSON and form endpoints; rendered EJS pages and browser-only behavior remain documented in this guide.
+
 
 ## Project Structure
 

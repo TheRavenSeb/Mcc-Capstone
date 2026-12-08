@@ -49,7 +49,7 @@ router.get('/writeups/:id', (req, res) => {
 
 // Docs pages using js doc
 router.get('/docs', (req, res) => {
-    res.redirect('https://mcc-capstone.readme.io/');
+    res.redirect('https://calebs-personal-organization.gitbook.io/mcc-capstone/');
 })
 
 
