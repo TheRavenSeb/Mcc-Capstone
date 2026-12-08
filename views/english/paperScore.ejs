@@ -25,6 +25,185 @@ file: paperScore.ejs
 -->
 
 
-<%- include('./partials/header') %>
+<%- include('../partials/header') %>
 
 <link rel="stylesheet" href="/css/theme.css">
+
+<main class="paper-score">
+  <section class="paper-score__intro">
+    <p class="paper-score__eyebrow">Writing review</p>
+    <h1>Check your paper</h1>
+    <p>Review your paper for required essay elements, citation signals, and text matches from a plagiarism comparison service. This does not determine whether AI wrote the paper.</p>
+  </section>
+
+  <section class="paper-score__panel" aria-labelledby="paper-input-heading">
+    <h2 id="paper-input-heading">Your paper</h2>
+    <label for="paper-file">Choose a plain-text file (.txt)</label>
+    <input id="paper-file" type="file" accept=".txt,text/plain">
+    <p class="paper-score__hint">Or paste your paper below. Files are read in your browser. When you click Review paper, the text is sent to FreeAPIHub for plagiarism comparison.</p>
+    <label for="paper-text">Paper text</label>
+    <textarea id="paper-text" rows="14" placeholder="Paste your paper here..."></textarea>
+    <button id="review-paper" type="button">Review paper</button>
+    <p id="paper-error" class="paper-score__error" role="alert" hidden></p>
+  </section>
+
+  <section id="paper-results" class="paper-score__panel" aria-labelledby="paper-results-heading" aria-live="polite" hidden>
+    <h2 id="paper-results-heading">Review results</h2>
+    <p id="paper-summary"></p>
+    <ul id="paper-checklist" class="paper-score__checklist"></ul>
+    <div class="paper-score__notice" aria-live="polite">
+      <h3>Plagiarism comparison</h3>
+      <p id="plagiarism-summary">Not checked yet.</p>
+      <ul id="plagiarism-sentences" class="paper-score__checklist" hidden></ul>
+    </div>
+    <p class="paper-score__hint">These content checks are suggestions, not a grade. Confirm requirements and citation style with your instructor.</p>
+  </section>
+</main>
+
+
+
+<script>
+  (() => {
+    const fileInput = document.getElementById('paper-file');
+    const paperInput = document.getElementById('paper-text');
+    const reviewButton = document.getElementById('review-paper');
+    const errorMessage = document.getElementById('paper-error');
+    const results = document.getElementById('paper-results');
+    const summary = document.getElementById('paper-summary');
+    const checklist = document.getElementById('paper-checklist');
+    const plagiarismSummary = document.getElementById('plagiarism-summary');
+    const plagiarismSentences = document.getElementById('plagiarism-sentences');
+
+    fileInput.addEventListener('change', () => {
+      const file = fileInput.files[0];
+      if (!file) return;
+
+      if (!file.type.startsWith('text/') && !file.name.toLowerCase().endsWith('.txt')) {
+        errorMessage.textContent = 'Please choose a plain-text .txt file.';
+        errorMessage.hidden = false;
+        fileInput.value = '';
+        return;
+      }
+
+      const reader = new FileReader();
+      reader.addEventListener('load', () => {
+        paperInput.value = String(reader.result || '');
+        errorMessage.hidden = true;
+      });
+      reader.addEventListener('error', () => {
+        errorMessage.textContent = 'The selected file could not be read. Try pasting the paper instead.';
+        errorMessage.hidden = false;
+      });
+      reader.readAsText(file);
+    });
+
+    reviewButton.addEventListener('click', async () => {
+      const text = paperInput.value.trim();
+      if (!text) {
+        errorMessage.textContent = 'Paste your paper or choose a .txt file to continue.';
+        errorMessage.hidden = false;
+        results.hidden = true;
+        paperInput.focus();
+        return;
+      }
+
+      errorMessage.hidden = true;
+      results.hidden = false;
+      const words = text.match(/\b[\w'-]+\b/g) || [];
+      const paragraphs = text.split(/\n\s*\n/).map((part) => part.trim()).filter(Boolean);
+      const citationPattern = /\([^)]*(?:19|20)\d{2}[^)]*\)|\b(?:according to|as cited in)\b|\[\d+\]/i;
+      const hasReferences = /\b(?:works cited|references|bibliography)\b/i.test(text);
+      const checks = [
+        ['Thesis statement', /\b(thesis|argue|argues|claim|contend)\b/i.test(text), 'Look for a clear central claim, usually near the end of the introduction.'],
+        ['Topic sentences', paragraphs.length > 1 && paragraphs.slice(1, -1).some((paragraph) => paragraph.split(/[.!?]/)[0].split(/\s+/).length >= 5), 'A body paragraph should open with a sentence that states its main point.'],
+        ['Evidence', /\b(for example|for instance|according to|study|research|data|evidence|demonstrates)\b/i.test(text), 'Support your claims with relevant evidence from credible sources.'],
+        ['Analysis', /\b(this shows|this suggests|therefore|because|which means|this demonstrates)\b/i.test(text), 'Explain how your evidence supports your claim.'],
+        ['Conclusion', /\b(in conclusion|to conclude|ultimately|in summary)\b/i.test(text), 'End by synthesizing your argument rather than introducing a new point.'],
+        ['In-text citation signals', citationPattern.test(text), 'No common citation signal was detected. Check the citation rules for your required style.'],
+        ['References section', hasReferences, 'Add a Works Cited, References, or Bibliography section if your assignment requires one.']
+      ];
+
+      summary.textContent = `${words.length} words across ${paragraphs.length} paragraph${paragraphs.length === 1 ? '' : 's'}. These checks look for common signals and cannot confirm the quality or correctness of your paper.`;
+      checklist.replaceChildren();
+      checks.forEach(([label, found, guidance]) => {
+        const item = document.createElement('li');
+        const status = document.createElement('span');
+        status.className = `paper-score__status paper-score__status--${found ? 'found' : 'missing'}`;
+        status.textContent = found ? 'Signal found' : 'Review needed';
+        item.append(status, document.createTextNode(`${label}: ${found ? 'a possible signal was found.' : guidance}`));
+        checklist.append(item);
+      });
+
+      reviewButton.disabled = true;
+      reviewButton.textContent = 'Checking...';
+      plagiarismSummary.textContent = 'Checking each paragraph separately...';
+      plagiarismSentences.replaceChildren();
+      plagiarismSentences.hidden = true;
+
+      try {
+        const response = await fetch('/english/check-plagiarism', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ text })
+        });
+        const result = await response.json();
+        if (!response.ok) throw new Error(result.error || 'The plagiarism check could not be completed.');
+
+        if (!Array.isArray(result.paragraphs)) throw new Error('The plagiarism service returned an unexpected response.');
+
+        const checkedCount = result.paragraphs.filter((paragraph) => !paragraph.error).length;
+        plagiarismSummary.textContent = `${checkedCount} of ${result.paragraphs.length} paragraphs checked. Similarity percentages are reported separately for each paragraph; results are automated signals, not proof of plagiarism.`;
+
+        result.paragraphs.forEach((paragraph) => {
+          const paragraphItem = document.createElement('li');
+          const heading = document.createElement('h4');
+          heading.textContent = `Paragraph ${paragraph.paragraphNumber}`;
+          paragraphItem.append(heading);
+
+          if (paragraph.error) {
+            const error = document.createElement('p');
+            error.textContent = paragraph.error;
+            paragraphItem.append(error);
+            plagiarismSentences.append(paragraphItem);
+            return;
+          }
+
+          const paragraphSummary = document.createElement('p');
+          paragraphSummary.textContent = `${paragraph.plagiarismPercent}% possible text match; ${paragraph.uniquePercent}% unique (${paragraph.totalWords} words).`;
+          paragraphItem.append(paragraphSummary);
+
+          const matchedSentences = paragraph.sentences.filter((sentence) => sentence.is_plagiarized);
+          if (!matchedSentences.length) {
+            const noMatches = document.createElement('p');
+            noMatches.textContent = 'No possible matches were reported for this paragraph.';
+            paragraphItem.append(noMatches);
+          } else {
+            matchedSentences.forEach((sentence) => {
+              const item = document.createElement('p');
+              const status = document.createElement('span');
+              status.className = 'paper-score__status paper-score__status--missing';
+              status.textContent = 'Possible match';
+              item.append(status, document.createTextNode(sentence.text || ''));
+
+              if (Array.isArray(sentence.sources) && sentence.sources.length) {
+                const sources = document.createElement('p');
+                sources.textContent = `Reported sources: ${sentence.sources.map((source) => typeof source === 'string' ? source : source.title || source.url || JSON.stringify(source)).join('; ')}`;
+                paragraphItem.append(item, sources);
+              } else {
+                paragraphItem.append(item);
+              }
+            });
+          }
+
+          plagiarismSentences.append(paragraphItem);
+        });
+        plagiarismSentences.hidden = result.paragraphs.length === 0;
+      } catch (error) {
+        plagiarismSummary.textContent = error.message || 'The plagiarism check is unavailable. Your paper review is still available.';
+      } finally {
+        reviewButton.disabled = false;
+        reviewButton.textContent = 'Review paper';
+      }
+    });
+  })();
+</script>

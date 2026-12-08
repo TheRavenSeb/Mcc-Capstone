@@ -371,3 +371,127 @@ body {
     #formula-graph { height: 280px; }
 }
 
+
+
+/*  english pages*/
+.paper-score {
+    max-width: 860px;
+    margin: 2rem auto;
+    padding: 0 1.25rem 3rem;
+    color: var(--text);
+  }
+
+  .paper-score__intro {
+    margin-bottom: 1.5rem;
+  }
+
+  .paper-score__intro h1 {
+    margin: 0.25rem 0 0.75rem;
+  }
+
+  .paper-score__eyebrow {
+    margin: 0;
+    color: var(--muted);
+    font-size: 0.85rem;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+
+  .paper-score__panel {
+    margin-top: 1.25rem;
+    padding: 1.5rem;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    background: var(--bg);
+    box-shadow: 0 4px 16px rgba(32, 42, 53, 0.06);
+  }
+
+  .paper-score__panel h2 {
+    margin-top: 0;
+  }
+
+  .paper-score label {
+    display: block;
+    margin: 1rem 0 0.4rem;
+    font-weight: 650;
+  }
+
+  .paper-score input[type="file"],
+  .paper-score textarea {
+    box-sizing: border-box;
+    width: 100%;
+    font: inherit;
+  }
+
+  .paper-score textarea {
+    min-height: 220px;
+    padding: 0.8rem;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    resize: vertical;
+  }
+
+  .paper-score button {
+    margin-top: 1rem;
+    padding: 0.7rem 1.1rem;
+    border: 0;
+    border-radius: 7px;
+    background: var(--accent);
+    color: var(--text);
+    cursor: pointer;
+    font: inherit;
+    font-weight: 650;
+  }
+
+  .paper-score button:hover {
+    background: var(--bg);
+  }
+
+  .paper-score__hint {
+    color: var(--muted);
+    font-size: 0.92rem;
+  }
+
+  .paper-score__error {
+    color: #a32121;
+  }
+
+  .paper-score__checklist {
+    display: grid;
+    gap: 0.7rem;
+    padding: 0;
+    list-style: none;
+  }
+
+  .paper-score__checklist li {
+    padding: 0.8rem;
+    border-radius: 7px;
+    background: var(--surface-raised);
+  }
+
+  .paper-score__status {
+    display: inline-block;
+    min-width: 5rem;
+    margin-right: 0.4rem;
+    font-weight: 700;
+  }
+
+  .paper-score__status--found {
+    color: #17613c;
+  }
+
+  .paper-score__status--missing {
+    color: #8b4b0d;
+  }
+
+  .paper-score__notice {
+    margin-top: 1rem;
+    padding: 1rem;
+    border-left: 4px solid var(--accent);
+    background: var(--surface);
+  }
+
+  .paper-score__notice h3 {
+    margin-top: 0;
+  }
