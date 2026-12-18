@@ -12,7 +12,7 @@ a website designed for students to use for calculating formulas, checking plagia
 ## Building
 
 required node LTS
-a mongo db connection string
+- a mongo db connection string
 - JWT token (can be anything) 
 
 1. download or clone the project 
